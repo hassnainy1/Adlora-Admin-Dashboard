@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api";
 
 /**
- * Authenticated user profile (Postman: Authentication/Get Profile).
+ * Authenticated admin profile.
  * Endpoint: GET users/profile.
  */
 
@@ -14,16 +14,6 @@ export interface Profile {
   firstName: string;
   lastName: string;
   mobile: string | null;
-  address: string | null;
-  country: string | null;
-  city: string | null;
-  state: string | null;
-  studioName: string | null;
-  bio: string | null;
-  experience: string | null;
-  website: string | null;
-  instagram: string | null;
-  facebook: string | null;
   role: string;
   createdAt: string;
   updatedAt: string;

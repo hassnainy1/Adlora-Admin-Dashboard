@@ -107,12 +107,6 @@ export function ProfileView() {
                 </div>
               ))}
             </dl>
-            {profile.bio && (
-              <div className="mt-4">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-(--text-muted)">Bio</h4>
-                <p className="mt-1 text-sm text-(--text-secondary)">{profile.bio}</p>
-              </div>
-            )}
           </Card>
         </>
       )}

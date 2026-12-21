@@ -2,7 +2,8 @@
 
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { getToken } from "@/lib/api";
+import { getToken, clearToken } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
 
 /**
  * Token lives in web storage, so route protection happens on the client:
@@ -26,10 +27,19 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Read storage directly: during hydration `token` is still the server
     // snapshot (null), which would wrongly bounce hard-loads to /login.
-    if (!getToken()) router.replace("/login");
+    if (!getToken()) {
+      router.replace("/login");
+      return;
+    }
+    // A stale or tampered session for a non-admin account must not render
+    // the dashboard — every route here assumes an ADMIN caller.
+    if (getCurrentUser()?.role !== "ADMIN") {
+      clearToken();
+      router.replace("/login");
+    }
   }, [token, router]);
 
-  if (!token) return null;
+  if (!token || getCurrentUser()?.role !== "ADMIN") return null;
   return <>{children}</>;
 }
 

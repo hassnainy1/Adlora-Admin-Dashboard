@@ -29,7 +29,7 @@ export function LoginForm() {
       router.push("/");
     } catch (err) {
       setError(
-        err instanceof ApiError
+        err instanceof ApiError || err instanceof Error
           ? err.message
           : "Something went wrong. Please try again.",
       );

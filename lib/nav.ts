@@ -1,25 +1,9 @@
 import {
   DashboardIcon,
   UsersIcon,
-  ArtistsIcon,
-  TattoosIcon,
   ModerationIcon,
-  EventsIcon,
-  AnalyticsIcon,
-  TicketsIcon,
-  SettingsIcon,
-  MemoriesIcon,
-  StarIcon,
-  AuditIcon,
-  AdIcon,
+  VerificationIcon,
   type Icon,
-  TagIcon,
-  StyleIcon,
-  HelpIcon,
-  PagesIcon,
-  BellIcon,
-  ReportsIcon,
-  BlogIcon,
 } from "@/components/icons";
 
 export type NavItem = {
@@ -42,44 +26,14 @@ export type NavSection = {
 export const navSections: NavSection[] = [
   {
     title: "Overview",
-    items: [{ label: "Dashboard", href: "/", icon: DashboardIcon }],
+    items: [{ label: "Overview", href: "/", icon: DashboardIcon }],
   },
   {
-    title: "Management",
+    title: "Platform",
     items: [
       { label: "Users", href: "/users", icon: UsersIcon },
-      { label: "Artists", href: "/artists", icon: ArtistsIcon },
-      { label: "Tattoos", href: "/tattoos", icon: TattoosIcon },
-      { label: "Memories", href: "/memories", icon: MemoriesIcon },
-      { label: "Reviews", href: "/reviews", icon: StarIcon },
-      { label: "Events", href: "/events", icon: EventsIcon },
-      { label: "Specialities", href: "/specialities", icon: TagIcon },
-      { label: "Styles", href: "/styles", icon: StyleIcon },
-    ],  
-  },
-  {
-    title: "Trust & Safety",
-    items: [
-      {
-        label: "Moderation",
-        href: "/moderation",
-        icon: ModerationIcon,
-      },
-      { label: "Reports", href: "/reports", icon: ReportsIcon },
-      { label: "Ads", href: "/ads", icon: AdIcon },
-      { label: "Support", href: "/support", icon: TicketsIcon },
-      { label: "Audit Log", href: "/audit-log", icon: AuditIcon },
-    ],
-  },
-  {
-    title: "Insights",
-    items: [
-      { label: "Analytics", href: "/analytics", icon: AnalyticsIcon },
-      { label: "Notifications", href: "/notifications", icon: BellIcon },
-      { label: "Pages", href: "/pages", icon: PagesIcon },
-      { label: "FAQ", href: "/faq", icon: HelpIcon },
-      { label: "Blog", href: "/blog", icon: BlogIcon },
-      // { label: "Settings", href: "/settings", icon: SettingsIcon },
+      { label: "Post Moderation", href: "/moderation", icon: ModerationIcon },
+      { label: "Lawyer Verification", href: "/verifications", icon: VerificationIcon },
     ],
   },
 ];

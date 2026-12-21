@@ -1,6 +1,4 @@
 import { apiFetch, setToken, clearToken } from "@/lib/api";
-import { getCachedFcmToken, setCachedFcmToken } from "@/lib/firebase";
-import { notificationsApi } from "@/lib/notifications";
 
 export interface AuthUser {
   id: number;
@@ -28,6 +26,10 @@ export async function login(email: string, password: string, remember: boolean):
     body: JSON.stringify({ email, password }),
   });
 
+  if (result.user.role !== "ADMIN") {
+    throw new Error("This account does not have admin access.");
+  }
+
   setToken(result.token, remember);
   localStorage.setItem(USER_KEY, JSON.stringify(result.user));
 
@@ -35,18 +37,9 @@ export async function login(email: string, password: string, remember: boolean):
 }
 
 export function logout() {
-  // Fire-and-forget: these requests need the auth token, so they must start
-  // before clearToken(), but logout must not wait on (or fail from) them.
-  const fcmToken = getCachedFcmToken();
-  apiFetch("users/logout", {
-    method: "POST",
-    body: JSON.stringify(fcmToken ? { token: fcmToken } : {}),
-  }).catch(() => {});
-
-  if (fcmToken) {
-    notificationsApi.unregisterDevice(fcmToken).catch(() => {});
-    setCachedFcmToken(null);
-  }
+  // Fire-and-forget: this request needs the auth token, so it must start
+  // before clearToken(), but logout must not wait on (or fail from) it.
+  apiFetch("users/logout", { method: "POST" }).catch(() => {});
 
   clearToken();
   localStorage.removeItem(USER_KEY);

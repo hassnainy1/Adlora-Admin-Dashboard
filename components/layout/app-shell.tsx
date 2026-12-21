@@ -6,7 +6,6 @@ import { motion, MotionConfig } from "framer-motion";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { CloseIcon } from "@/components/icons";
-import { FcmListener } from "@/components/notifications/fcm-listener";
 import { cn } from "@/lib/cn";
 
 const SIDEBAR_COLLAPSED_KEY = "adlora.sidebarCollapsed";
@@ -75,7 +74,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-    <FcmListener />
     <div className="flex h-dvh overflow-hidden">
       {/* Desktop sidebar */}
       <aside

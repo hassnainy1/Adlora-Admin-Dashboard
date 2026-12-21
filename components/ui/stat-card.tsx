@@ -1,5 +1,4 @@
 import type { Icon } from "@/components/icons";
-import { Sparkline } from "@/components/charts/sparkline";
 import { cn } from "@/lib/cn";
 
 export type Accent = "violet" | "blue" | "emerald" | "amber" | "rose" | "cyan";
@@ -19,13 +18,11 @@ export type Stat = {
   change?: string;
   icon: Icon;
   accent: Accent;
-  /** Optional mini trend rendered as a sparkline. */
-  trend?: number[];
-  /** For metrics where a decrease is the good outcome (e.g. Open Reports). */
+  /** For metrics where a decrease is the good outcome. */
   invert?: boolean;
 };
 
-export function StatCard({ label, value, change, icon: IconCmp, accent, trend, invert = false }: Stat) {
+export function StatCard({ label, value, change, icon: IconCmp, accent, invert = false }: Stat) {
   const negative = change?.startsWith("-");
   const good = invert ? negative : !negative;
   const c = accentMap[accent];
@@ -71,11 +68,6 @@ export function StatCard({ label, value, change, icon: IconCmp, accent, trend, i
           </>
         )}
       </div>
-      {trend && trend.length > 1 && (
-        <div className="mt-3 -mx-1">
-          <Sparkline data={trend} stroke={c.stroke} height={36} />
-        </div>
-      )}
     </div>
   );
 }

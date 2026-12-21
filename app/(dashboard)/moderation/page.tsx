@@ -1,7 +1,7 @@
-import { ModerationDashboardWidget } from "@/components/moderation/moderation-dashboard";
+import { ModerationQueue } from "@/components/moderation/moderation-queue";
 
-export const metadata = { title: "Moderation" };
+export const metadata = { title: "Post Moderation" };
 
 export default function ModerationPage() {
-  return <ModerationDashboardWidget />;
+  return <ModerationQueue />;
 }
