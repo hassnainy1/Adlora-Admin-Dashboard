@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,11 +11,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Table, THead, TH, TBody, TR, TD } from "@/components/ui/table";
 import { ToastViewport, useToasts } from "@/components/ui/toast";
 import { UsersIcon, SearchIcon } from "@/components/icons";
-import { ApiError } from "@/lib/api";
+import { ApiError, mediaUrl } from "@/lib/api";
 import type { Pagination } from "@/lib/api";
 import {
   usersApi,
   fullName,
+  normalizeStatus,
   type AdminUser,
   type UserRole,
   type UserStatus,
@@ -26,9 +28,7 @@ const LIMIT = 20;
 
 const statusTone: Record<UserStatus, BadgeTone> = {
   active: "success",
-  pending: "warning",
   suspended: "danger",
-  rejected: "danger",
   deleted: "neutral",
 };
 
@@ -41,25 +41,25 @@ const roleTone: Record<UserRole, BadgeTone> = {
 const STATUS_TABS: { value: UserStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "active", label: "Active" },
-  { value: "pending", label: "Pending" },
   { value: "suspended", label: "Suspended" },
-  { value: "rejected", label: "Rejected" },
   { value: "deleted", label: "Deleted" },
 ];
 
+/** No "Admins" tab — this is the one admin account (yours), not something to moderate here. */
 const ROLE_TABS: { value: UserRole | "all"; label: string }[] = [
   { value: "all", label: "All roles" },
   { value: "CITIZEN", label: "Citizens" },
   { value: "LAWYER", label: "Lawyers" },
-  { value: "ADMIN", label: "Admins" },
 ];
 
 function initials(u: AdminUser) {
-  return `${u.firstName?.[0] ?? ""}${u.lastName?.[0] ?? ""}`.toUpperCase() || "?";
+  const name = fullName(u);
+  const parts = name.split(" ").filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0]?.slice(0, 2) ?? "?").toUpperCase();
 }
 
-/** suspend/reject are punitive — confirm before firing. */
-const CONFIRM_REQUIRED: UserStatusAction[] = ["suspend", "reject"];
+/** suspend is punitive — confirm before firing. */
+const CONFIRM_REQUIRED: UserStatusAction[] = ["suspend"];
 
 export function UsersManager() {
   const [items, setItems] = useState<AdminUser[] | null>(null);
@@ -99,7 +99,14 @@ export function UsersManager() {
   const load = useCallback(async () => {
     try {
       const res = await usersApi.listPaged(filters);
-      setItems(res.data);
+      // This screen manages citizens and lawyers — there's only one admin
+      // account (yours), so it never belongs in this list. The API also
+      // sends status uppercase ("ACTIVE") — normalize it for display/lookup.
+      setItems(
+        res.data
+          .filter((u) => u.role !== "ADMIN")
+          .map((u) => ({ ...u, status: normalizeStatus(u.status) })),
+      );
       setPagination(res.pagination ?? null);
       setLoadError(null);
     } catch (err) {
@@ -115,7 +122,9 @@ export function UsersManager() {
   }, [load]);
 
   function updateResult(updated: AdminUser) {
-    setItems((prev) => (prev ?? []).map((u) => (u.id === updated.id ? updated : u)));
+    setItems((prev) =>
+      (prev ?? []).map((u) => (u.id === updated.id ? { ...updated, status: normalizeStatus(updated.status) } : u)),
+    );
   }
 
   async function runAction(user: AdminUser, action: UserStatusAction) {
@@ -293,8 +302,8 @@ export function UsersManager() {
           <div className="space-y-4">
             <p className="text-sm text-(--text-secondary)">
               {confirming.label} {fullName(confirming.user)}
-              {confirming.user.email ? ` (${confirming.user.email})` : ""}? This action can be reversed from this
-              screen later.
+              {confirming.user.auth.email ? ` (${confirming.user.auth.email})` : ""}? This action can be reversed
+              from this screen later.
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" size="sm" onClick={() => setConfirming(null)}>
@@ -318,6 +327,29 @@ export function UsersManager() {
   );
 }
 
+/** Profile picture when the user has one, otherwise an initials placeholder. */
+function UserAvatar({ user }: { user: AdminUser }) {
+  const [broken, setBroken] = useState(false);
+  const src = mediaUrl(user.profile.profileImageUrl);
+
+  if (src && !broken) {
+    return (
+      <img
+        src={src}
+        alt=""
+        onError={() => setBroken(true)}
+        className="h-7 w-7 shrink-0 rounded-full object-cover sm:h-8 sm:w-8"
+      />
+    );
+  }
+
+  return (
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-(--accent-soft) text-xs font-semibold text-(--accent) sm:h-8 sm:w-8">
+      {initials(user)}
+    </span>
+  );
+}
+
 function UserRow({
   user,
   busy,
@@ -330,15 +362,13 @@ function UserRow({
   return (
       <TR>
         <TD>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-(--accent-soft) text-xs font-semibold text-(--accent) sm:h-8 sm:w-8">
-              {initials(user)}
-            </span>
+          <Link href={`/users/${user.id}`} className="flex items-center gap-2 sm:gap-3">
+            <UserAvatar user={user} />
             <div className="min-w-0 max-w-[9rem] sm:max-w-none">
-              <div className="truncate font-medium text-(--text)">{fullName(user)}</div>
-              <div className="truncate text-xs text-(--text-subtle)">{user.email}</div>
+              <div className="truncate font-medium text-(--text) hover:underline">{fullName(user)}</div>
+              <div className="truncate text-xs text-(--text-subtle)">{user.auth.email}</div>
             </div>
-          </div>
+          </Link>
           <div className="mt-1.5 flex items-center gap-1.5 sm:hidden">
             <Badge tone={roleTone[user.role]}>{user.role}</Badge>
             <Badge tone={statusTone[user.status] ?? "neutral"}>{user.status}</Badge>
@@ -355,28 +385,7 @@ function UserRow({
         </TD>
         <TD className="text-right">
           <div className="inline-flex gap-1.5">
-            {user.status === "pending" ? (
-              <>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => onAction("reject", "Reject")}
-                  className="h-7 px-2 text-[11px] sm:h-8 sm:px-3 sm:text-xs"
-                >
-                  Reject
-                </Button>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={busy}
-                  onClick={() => onAction("approve", "Approve")}
-                  className="h-7 px-2 text-[11px] sm:h-8 sm:px-3 sm:text-xs"
-                >
-                  {busy ? "…" : "Approve"}
-                </Button>
-              </>
-            ) : user.status === "active" ? (
+            {user.status === "active" ? (
               <Button
                 size="sm"
                 variant="danger"
@@ -386,7 +395,7 @@ function UserRow({
               >
                 {busy ? "…" : "Suspend"}
               </Button>
-            ) : user.status === "suspended" || user.status === "rejected" ? (
+            ) : user.status === "suspended" ? (
               <Button
                 size="sm"
                 variant="secondary"
@@ -408,8 +417,6 @@ function UserRow({
 const PAST_TENSE: Record<UserStatusAction, string> = {
   suspend: "suspended",
   activate: "activated",
-  approve: "approved",
-  reject: "rejected",
 };
 
 function SkeletonRows() {
